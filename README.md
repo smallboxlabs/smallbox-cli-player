@@ -22,13 +22,17 @@ Type this in your terminal:
 npx smallbox-cli-player
 ```
 
-The first time, npx asks whether it may fetch the installer. Then start Claude Code, and the buttons stand right above the line where you type. If Claude Code is open already, type `/reload-plugins` there.
+The first time, npx asks whether it may fetch the installer. Then start Claude Code, and the buttons stand right above the line where you type.
+
+If Claude Code is open already, you can type it there, with an exclamation mark in front: `! npx smallbox-cli-player`. After that, type `/reload-plugins`.
 
 The same line gets you the newest version later on. `claude plugin uninstall smallbox-cli-player` takes the player away again.
 
-`npx` comes with [Node](https://nodejs.org). If you don't have it, type this in Claude Code: `/plugin install smallbox-cli-player --marketplace smallboxlabs/smallbox-cli-player`
+When it doesn't work:
 
-If the buttons don't show up, your Claude Code may be too old for them. `claude update` gets the new one.
+- **PowerShell says that running scripts is disabled.** Type `npx.cmd` instead of `npx`.
+- **There is no npx.** It comes with [Node](https://nodejs.org). Without Node, type this in Claude Code: `/plugin install smallbox-cli-player --marketplace smallboxlabs/smallbox-cli-player`
+- **The buttons don't show up.** Your Claude Code may be too old for them. `claude update` gets the new one.
 
 ## Use
 
