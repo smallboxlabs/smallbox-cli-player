@@ -4,7 +4,9 @@
   "version": "0.1.0",
   "description": "A Play button for Claude Code: hear Claude's replies read aloud, by your computer's own voice.",
   "author": { "name": "Smallbox Labs", "url": "https://smallboxlabs.me" },
+  "homepage": "https://smallboxlabs.me/free-software",
+  "repository": "https://github.com/smallboxlabs/smallbox-cli-player",
   "license": "Apache-2.0",
-  "keywords": ["read aloud", "text to speech", "accessibility", "player"],
+  "keywords": ["read aloud", "text to speech", "tts", "accessibility", "player"],
   "types": "./types/index.d.ts"
 }
