@@ -1,0 +1,12 @@
+{
+  "name": "smallbox-cli-player",
+  "description": "A Play button for Claude Code",
+  "owner": { "name": "Smallbox Labs" },
+  "plugins": [
+    {
+      "name": "smallbox-cli-player",
+      "source": "./",
+      "description": "A Play button for Claude Code: hear Claude's replies read aloud, by your computer's own voice."
+    }
+  ]
+}

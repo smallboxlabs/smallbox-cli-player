@@ -1,0 +1,14 @@
+node_modules/
+*.log
+.env*
+.DS_Store
+
+# written by Claude Code
+.claude-plugin/types/
+.claude/settings.local.json
+
+# only on the computer of whoever works on it
+CLAUDE.local.md
+private/
+*.lnk
+*.ico
