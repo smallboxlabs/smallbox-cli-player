@@ -66,6 +66,8 @@ describe('npx smallbox-cli-player', () => {
     assert.deepEqual(now, ['user 0.2.0'])
     assert.match(stdout, /The Play button is in Claude Code\./)
     assert.match(stdout, /\/reload-plugins/)
+    // The player itself asks for full screen, so nobody has to type anything for it.
+    assert.doesNotMatch(stdout, /full screen/)
     assert.equal(status, 0)
   })
 

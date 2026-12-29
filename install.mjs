@@ -81,5 +81,4 @@ say(
   '',
   'Start Claude Code, and the button stands right above the line where you type.',
   'If Claude Code is open already, type this there: /reload-plugins',
-  'To click the button, Claude Code has to be in full screen: /tui fullscreen',
 )

@@ -1,6 +1,6 @@
 {
   "name": "smallbox-cli-player",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A Play button for Claude Code: hear Claude's replies read aloud, by your computer's own voice.",
   "keywords": ["claude-code", "read aloud", "text to speech", "tts", "accessibility", "player"],
   "homepage": "https://smallboxlabs.me/free-software",
