@@ -1,4 +1,4 @@
-<img src=".claude-plugin/icon.png" width="88" alt="">
+<img src="https://raw.githubusercontent.com/smallboxlabs/smallbox-cli-player/main/.claude-plugin/icon.png" width="88" alt="">
 
 # Smallbox CLI Player
 
@@ -7,7 +7,7 @@
 ```
 ● The plan is ready. It fits on one page, and you can change it at any time.
 
-[ ► Play ] [ 1x ]
+[ ► Play ] [ 1.5x ]
 ────────────────────────────────────────────────────────────
 ❯
 ```
@@ -16,13 +16,19 @@ It is for everyone who would rather listen than read. It is free text to speech 
 
 ## Install
 
-Type this in Claude Code:
+Type this in your terminal:
 
 ```
-/plugin install smallbox-cli-player --marketplace smallboxlabs/smallbox-cli-player
+npx smallbox-cli-player
 ```
 
-Answer `y`, and choose where you want to have it. The buttons then stand right above the line where you type. If they don't, type `/reload-plugins`. An old Claude Code may not know plugins of this kind: `claude update` gets the new one.
+The first time, npx asks whether it may fetch the installer. Then start Claude Code, and the buttons stand right above the line where you type. If Claude Code is open already, type `/reload-plugins` there.
+
+The same line gets you the newest version later on. `claude plugin uninstall smallbox-cli-player` takes the player away again.
+
+`npx` comes with [Node](https://nodejs.org). If you don't have it, type this in Claude Code: `/plugin install smallbox-cli-player --marketplace smallboxlabs/smallbox-cli-player`
+
+If the buttons don't show up, your Claude Code may be too old for them. `claude update` gets the new one.
 
 ## Use
 
@@ -30,12 +36,14 @@ Answer `y`, and choose where you want to have it. The buttons then stand right a
 |---|---|
 | ► Play | Reads Claude's last reply from the beginning. |
 | Pause | Stops. After that, ► Go on starts again at the same sentence. |
-| 1x | Changes between the normal speed and 1.5 times as fast. It remembers your choice. |
+| 1.5x | The speed. Each click is one step faster: 1x, 1.25x, 1.5x, 1.75x, 2x, and then 1x again. It remembers your choice. |
 | ► Play selection | Reads only the text that you have selected with the mouse. |
 
 You can go on working while it reads. When Claude has written a new reply, the voice isn't interrupted. A button offers you the new one.
 
 **To click the buttons, Claude Code has to be in full screen.** Type `/tui fullscreen` for that. Without it, press Ctrl+X and then Tab, choose a button with the arrow keys, and press Enter. Play selection is only there in full screen.
+
+Wait a moment between two clicks on the same button. To Claude Code, two quick ones are a double-click, and it only counts the first.
 
 ## What you hear
 
@@ -57,8 +65,9 @@ It is the voice that your computer already has. It costs nothing, it needs no ac
 - `hooks/register.tsx` has the buttons.
 - `hooks/words.ts` makes sentences out of a reply.
 - `hooks/voice.ts` starts the voice.
+- `install.mjs` is what `npx smallbox-cli-player` runs. npm has nothing but this file, because Claude Code gets the player from here.
 
-`claude --plugin-dir .` starts Claude Code with your own version, and `claude plugin test .` runs the tests.
+`claude --plugin-dir .` starts Claude Code with your own version, and `npm test` runs the tests.
 
 ## Licence
 

@@ -5,11 +5,16 @@ import type { Player, Speed } from '../types'
 import { voiceOf } from './voice'
 import { sentencesOf } from './words'
 
+const SPEEDS: readonly Speed[] = [1, 1.25, 1.5, 1.75, 2]
 const QUIET: Player = { state: 'quiet', what: 'reply', text: '', place: 0, isNewer: false, trouble: '' }
 
 const player = atom({ plugin: 'smallbox-cli-player', key: 'player' } as const, QUIET)
 const speed = atom({ plugin: 'smallbox-cli-player', key: 'speed' } as const, 1 as Speed)
 const selected = atom({ plugin: 'smallbox-cli-player', key: 'selected' } as const, '')
+
+// To Claude Code, two quick clicks on a button are a double-click. It selects the word there, or the whole row after three.
+const OWN_WORDS = new Set('[ ] [-] \u25ba Play Pause Go on From the start new whole reply selection'.split(' '))
+const isOwn = (text: string) => text.split(/\s+/).every(word => OWN_WORDS.has(word) || SPEEDS.some(one => word === `${one}x`))
 
 const change = ($: EngineInterface, how: (now: Player) => Player) => update($, player, how)
 
@@ -123,9 +128,10 @@ const begin = ($: EngineInterface, what: Player['what'], text: string) =>
 
 const goOn = async ($: EngineInterface) => speak($, await read($, player))
 
+/** Each click is one step faster, and after the fastest comes the voice's own speed again. */
 async function changeSpeed($: EngineInterface): Promise<void> {
-  const next: Speed = (await read($, speed)) === 1 ? 1.5 : 1
-  await update($, speed, () => next)
+  let next: Speed = 1
+  await update($, speed, now => (next = SPEEDS[SPEEDS.indexOf(now) + 1] ?? 1))
   await $.store.set('speed', next)
 
   if ((await read($, player)).state === 'reading') await goOn($)
@@ -134,7 +140,7 @@ async function changeSpeed($: EngineInterface): Promise<void> {
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const kept = await $.store.get('speed')
-    await update($, speed, () => (kept === 1.5 ? 1.5 : 1))
+    await update($, speed, () => SPEEDS.find(one => one === kept) ?? 1)
     // When this plugin is loaded again the voice has ended. The place is still there.
     await change($, now => (now.state === 'reading' ? { ...now, state: 'paused' } : now))
 
@@ -145,7 +151,7 @@ export const register: Register = on => {
         const text = (await $.ui.selection())?.text.trim() ?? ''
         if (text === seen) return
         seen = text
-        await update($, selected, () => (sentencesOf(text).length > 0 ? text : ''))
+        await update($, selected, () => (sentencesOf(text).length > 0 && !isOwn(text) ? text : ''))
       })
     }
 

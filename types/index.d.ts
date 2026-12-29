@@ -1,5 +1,5 @@
 /** 1 is the voice's own speed. */
-export type Speed = 1 | 1.5
+export type Speed = 1 | 1.25 | 1.5 | 1.75 | 2
 
 export type Player = {
   state: 'quiet' | 'reading' | 'paused'

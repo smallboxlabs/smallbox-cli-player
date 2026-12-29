@@ -1,0 +1,15 @@
+{
+  "name": "smallbox-cli-player",
+  "version": "0.2.0",
+  "description": "A Play button for Claude Code: hear Claude's replies read aloud, by your computer's own voice.",
+  "keywords": ["claude-code", "read aloud", "text to speech", "tts", "accessibility", "player"],
+  "homepage": "https://smallboxlabs.me/free-software",
+  "repository": { "type": "git", "url": "git+https://github.com/smallboxlabs/smallbox-cli-player.git" },
+  "bugs": "https://github.com/smallboxlabs/smallbox-cli-player/issues",
+  "license": "Apache-2.0",
+  "author": "Smallbox Labs (https://smallboxlabs.me)",
+  "bin": { "smallbox-cli-player": "install.mjs" },
+  "files": ["install.mjs"],
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "claude plugin test . && node --test tests/install.test.mjs" }
+}

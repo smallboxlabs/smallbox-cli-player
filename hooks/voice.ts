@@ -13,26 +13,28 @@ export function voiceOf(system: string, speed: Speed): readonly string[] {
   return ['sh', '-c', system === 'Darwin' ? mac(speed) : linux(speed)]
 }
 
-// Windows counts speed from -10 to 10. Measured: 3 is 1.46 times as fast as 0.
+// Windows counts speed from -10 to 10. Measured with two voices: 2 is 1.28 times as fast as 0, 3 is 1.44, 5 is 1.79, and 6 is 2.
+const RATE: Record<Speed, number> = { 1: 0, 1.25: 2, 1.5: 3, 1.75: 5, 2: 6 }
+
 const windows = (speed: Speed) =>
   [
     "$ErrorActionPreference = 'Stop'",
     'Add-Type -AssemblyName System.Speech',
     '$voice = New-Object System.Speech.Synthesis.SpeechSynthesizer',
-    `$voice.Rate = ${speed === 1 ? 0 : 3}`,
+    `$voice.Rate = ${RATE[speed]}`,
     '$text = New-Object System.IO.StreamReader([Console]::OpenStandardInput(), (New-Object System.Text.UTF8Encoding $false))',
     '$n = 0',
     'while ($null -ne ($line = $text.ReadLine())) { [Console]::Out.WriteLine($n); $voice.Speak($line); $n++ }',
   ].join('; ')
 
 // On a Mac and on Linux speed is words a minute. At 1 the voice keeps its own.
-const mac = (speed: Speed) => lines(`say${speed === 1 ? '' : ' -r 270'}`)
+const mac = (speed: Speed) => lines(`say${speed === 1 ? '' : ` -r ${Math.round(180 * speed)}`}`)
 
 const linux = (speed: Speed) =>
   [
     'voice=$(command -v espeak-ng || command -v espeak)',
     '|| { echo "it needs espeak-ng, a small free program" >&2; exit 1; };',
-    lines(`"$voice" --stdin${speed === 1 ? '' : ' -s 262'}`),
+    lines(`"$voice" --stdin${speed === 1 ? '' : ` -s ${Math.round(175 * speed)}`}`),
   ].join(' ')
 
 const lines = (voice: string) =>

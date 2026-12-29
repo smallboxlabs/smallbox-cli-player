@@ -143,22 +143,40 @@ describe('the player', () => {
     await clock.advance(1000)
     await ui.press({ key: 'speed' })
     expect(voices[0]?.isClosed).toBe(true)
-    expect(voices[1]?.argv).toContain('$voice.Rate = 3;')
+    expect(voices[1]?.argv).toContain('$voice.Rate = 2;')
     expect(voices[1]?.lines).toEqual(['Two.', 'Three.'])
-    expect((await ui.find({ key: 'speed' }))?.text).toBe('1.5x')
+    expect((await ui.find({ key: 'speed' }))?.text).toBe('1.25x')
 
     await ui.press({ key: 'pause' })
     await ui.press({ key: 'speed' })
-    expect((await ui.find({ key: 'speed' }))?.text).toBe('1x')
+    expect((await ui.find({ key: 'speed' }))?.text).toBe('1.5x')
     expect(voices).toHaveLength(2)
   })
 
-  test('begins with the speed of the last time', async ($, on) => {
-    computer(on, { speed: 1.5 })
+  test('gets faster with each click, and after the fastest comes the first speed again', async ($, on) => {
+    const { voices } = computer(on)
     await $.session.start(START)
     const ui = await $.ui.mount({ ...ROW, surface: 'terminal' })
-    expect((await ui.find({ key: 'speed' }))?.text).toBe('1.5x')
+    await ui.press({ key: 'play' })
+
+    const seen: (string | undefined)[] = []
+    for (let click = 0; click < 5; click++) {
+      await ui.press({ key: 'speed' })
+      seen.push((await ui.find({ key: 'speed' }))?.text)
+    }
+
+    expect(seen).toEqual(['1.25x', '1.5x', '1.75x', '2x', '1x'])
+    expect(voices.map(voice => voice.argv.match(/Rate = (\d+);/)?.[1])).toEqual(['0', '2', '3', '5', '6', '0'])
   })
+
+  for (const [kept, text] of [[1.5, '1.5x'], [2, '2x'], [3, '1x'], ['fast', '1x'], [undefined, '1x']] as const) {
+    test(`begins with the speed of the last time, when there is one: ${kept}`, async ($, on) => {
+      computer(on, kept === undefined ? {} : { speed: kept })
+      await $.session.start(START)
+      const ui = await $.ui.mount({ ...ROW, surface: 'terminal' })
+      expect((await ui.find({ key: 'speed' }))?.text).toBe(text)
+    })
+  }
 
   test('goes on when Claude answers again, and offers the new reply', async ($, on) => {
     const { rows, voices } = computer(on)
@@ -209,6 +227,40 @@ describe('the player', () => {
     world.marked = '---'
     await clock.advance(700)
     expect(await ui.find({ key: 'selection' })).toBeUndefined()
+  })
+
+  // To Claude Code, two quick clicks on a button are a double-click, and it selects the word there. Three select the row.
+  test('never offers to read its own buttons', async ($, on) => {
+    const world = computer(on)
+    await $.session.start(START)
+    const ui = await $.ui.mount({ ...ROW, surface: 'terminal' })
+    const row = async () => (await ui.findAll({ type: 'Button' })).map(button => button.text)
+
+    const select = async (text: string | undefined) => {
+      world.marked = text
+      await world.clock.advance(700)
+    }
+    const quickClicks = async () => {
+      const labels = await row()
+      for (const text of [...labels.flatMap(label => label.split(' ')), `${labels.map(label => `[ ${label} ]`).join(' ')}      [-]`]) {
+        await select(text)
+        expect({ text, row: await row() }).toEqual({ text, row: labels })
+      }
+    }
+
+    await quickClicks()
+    await ui.press({ key: 'play' })
+    await ui.press({ key: 'pause' })
+    await quickClicks()
+    await $.turn.complete({ answer: 'New.', durationMs: 1, isAborted: false, turnId: 't', reason: 'answer' })
+    await quickClicks()
+
+    await select('Play it from the start.')
+    expect(await row()).toContain('\u25ba Play selection')
+    await ui.press({ key: 'selection' })
+    await ui.press({ key: 'pause' })
+    await select(undefined)
+    await quickClicks()
   })
 
   test('says it when the voice stops by itself, and keeps the place', async ($, on) => {

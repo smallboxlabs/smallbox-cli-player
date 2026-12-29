@@ -1,7 +1,7 @@
 {
   "name": "smallbox-cli-player",
   "displayName": "Smallbox CLI Player",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A Play button for Claude Code: hear Claude's replies read aloud, by your computer's own voice.",
   "author": { "name": "Smallbox Labs", "url": "https://smallboxlabs.me" },
   "homepage": "https://smallboxlabs.me/free-software",
