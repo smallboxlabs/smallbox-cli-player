@@ -11,6 +11,10 @@ const QUIET: Player = { state: 'quiet', what: 'reply', text: '', place: 0, isNew
 const player = atom({ plugin: 'smallbox-cli-player', key: 'player' } as const, QUIET)
 const speed = atom({ plugin: 'smallbox-cli-player', key: 'speed' } as const, 1 as Speed)
 const selected = atom({ plugin: 'smallbox-cli-player', key: 'selected' } as const, '')
+const unclickable = atom({ plugin: 'smallbox-cli-player', key: 'isUnclickable' } as const, false)
+
+const YES = 'Yes, turn it on'
+const NO = 'No, leave it as it is'
 
 // To Claude Code, two quick clicks on a button are a double-click. It selects the word there, or the whole row after three.
 const OWN_WORDS = new Set('[ ] [-] \u25ba Play Pause Go on From the start new whole reply selection'.split(' '))
@@ -22,6 +26,9 @@ const change = ($: EngineInterface, how: (now: Player) => Player) => update($, p
 // Whoever waited and finds a higher number has been replaced, and does nothing.
 let voice: Child | undefined
 let turn = 0
+
+// Claude Code says it with each drawing, and it stays the same as long as the window is open.
+let isFullScreen: boolean | undefined
 
 async function hush($: EngineInterface): Promise<number> {
   const mine = (turn += 1)
@@ -137,6 +144,26 @@ async function changeSpeed($: EngineInterface): Promise<void> {
   if ((await read($, player)).state === 'reading') await goOn($)
 }
 
+/** Only in full screen does Claude Code get the clicks. So the player asks for it, once and never again. */
+async function offerFullScreen($: EngineInterface): Promise<void> {
+  // For a screen reader, Claude Code never uses the full screen.
+  if ((await $.session.info()).isScreenReader) return
+  await update($, unclickable, () => true)
+
+  // Whoever has chosen the other screen has answered already.
+  if ((await $.store.get('hasAskedForFullScreen')) === true || (await $.settings.read({ key: 'tui' })) === 'default') return
+
+  // Nobody gets a question in the middle of a sentence.
+  while ((await $.prompt.read()).text !== '') await $.clock.sleep(700)
+
+  const answer = await $.ui
+    .ask('The Play button can only be clicked when Claude Code is in full screen. Turn on full screen?', { header: 'Play button', options: [YES, NO] })
+    .catch(() => NO)
+
+  await $.store.set('hasAskedForFullScreen', true)
+  if (answer === YES) await $.command.run({ command: 'tui', args: 'fullscreen' })
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const kept = await $.store.get('speed')
@@ -146,8 +173,15 @@ export const register: Register = on => {
 
     if (e.surface === 'terminal') {
       let seen = ''
+      let isOffered = false
       // Nothing tells a plugin that somebody has selected a text, so it looks.
       $.clock.every(700, async () => {
+        if (isFullScreen === false && !isOffered) {
+          isOffered = true
+          // When it can't be turned on, the row still says how.
+          void offerFullScreen($).catch(() => undefined)
+        }
+
         const text = (await $.ui.selection())?.text.trim() ?? ''
         if (text === seen) return
         seen = text
@@ -176,11 +210,13 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.surface !== 'terminal' || e.props.hasSurvey) return next(e)
+    isFullScreen = e.viewport?.isFullscreen
 
     const { Box, Button, Text } = $.ui.resolve(e)
     const { state, what, text, isNewer, trouble } = await read($, player)
     const pace = await read($, speed)
     const marked = await read($, selected)
+    const isUnclickable = await read($, unclickable)
     const { agentId } = e.props.view
 
     const play =
@@ -210,6 +246,7 @@ export const register: Register = on => {
         )}
         <Button key="speed" label={`${pace}x`} onPress={() => void changeSpeed($)} />
         {trouble !== '' && <Text>The voice stopped: {trouble}</Text>}
+        {isUnclickable && <Text>To click: /tui fullscreen</Text>}
       </Box>
     )
   })

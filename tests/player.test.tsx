@@ -17,6 +17,9 @@ const ROW = {
 
 const START = { cwd: '/', surface: 'terminal', isInteractive: true } as const
 
+const HINT = 'To click: /tui fullscreen'
+const window = (isFullscreen?: boolean) => ({ ...ROW, surface: 'terminal', viewport: { columns: 80, rows: 24, isFullscreen } }) as const
+
 const said = (text: string) => ({ role: 'assistant' as const, text, toolUses: [] })
 
 /** A computer whose voice needs one second for each sentence, and makes no sound. */
@@ -30,6 +33,12 @@ function computer(on: On, kept: Record<string, unknown> = {}) {
     marked: undefined as string | undefined,
     toasts: [] as string[],
     breaks: false,
+    isScreenReader: false,
+    settings: {} as Record<string, unknown>,
+    questions: [] as string[],
+    answer: undefined as string | undefined,
+    draft: '',
+    commands: [] as string[],
   }
 
   mock.store(on, kept)
@@ -40,6 +49,18 @@ function computer(on: On, kept: Record<string, unknown> = {}) {
     value: { sysname: 'Windows_NT', release: '', machine: '', packageManagers: [], runtimes: [] },
   }))
   on('session.messages', () => ({ value: world.rows }) as never)
+  on('session.info', () => ({ value: { transcriptPath: '', isScreenReader: world.isScreenReader } }) as never)
+  on('settings.read', () => ({ value: world.settings }) as never)
+  on('tool.call', { tool: 'AskUserQuestion' }, (_, e) => {
+    const { question } = (e as unknown as { questions: { question: string }[] }).questions[0]!
+    world.questions.push(question)
+    return (world.answer === undefined ? { deny: 'Escape' } : { result: { answers: { [question]: world.answer } } }) as never
+  })
+  on('prompt.read', () => ({ value: { text: world.draft } }) as never)
+  on('command.run', (_, e) => {
+    world.commands.push(`/${e.command} ${e.args}`)
+    return { text: '' }
+  })
   on('ui.selection', () => ({ value: world.marked === undefined ? undefined : { text: world.marked } }))
   on('ui.toast', (_, e) => {
     world.toasts.push(e.text ?? '')
@@ -312,4 +333,80 @@ describe('the player', () => {
     const ui = await $.ui.mount({ ...ROW, props: { ...ROW.props, hasSurvey: true }, surface: 'terminal' })
     expect(await ui.findAll({ type: 'Button' })).toHaveLength(0)
   })
+})
+
+// Claude Code gets the clicks only in full screen, and not everybody has that from the start.
+describe('a window that gets no clicks', () => {
+  test('asks for full screen, and turns it on', async ($, on) => {
+    const world = computer(on)
+    world.answer = 'Yes, turn it on'
+    await $.session.start(START)
+    await $.ui.mount(window(false))
+    expect(world.questions).toEqual([])
+
+    await world.clock.advance(700)
+    expect(world.questions).toEqual(['The Play button can only be clicked when Claude Code is in full screen. Turn on full screen?'])
+    expect(world.commands).toEqual(['/tui fullscreen'])
+  })
+
+  for (const answer of ['No, leave it as it is', 'Something else', undefined]) {
+    test(`asks only once, and says how from then on: ${answer ?? 'Escape'}`, async ($, on) => {
+      const world = computer(on)
+      world.answer = answer
+      await $.session.start(START)
+      const ui = await $.ui.mount(window(false))
+      await world.clock.advance(7000)
+      await $.session.start(START)
+      await world.clock.advance(7000)
+
+      expect(world.questions).toHaveLength(1)
+      expect(world.commands).toEqual([])
+      expect((await ui.find({ type: 'Text', text: /To click/ }))?.text).toBe(HINT)
+    })
+  }
+
+  test('waits until nobody is typing', async ($, on) => {
+    const world = computer(on)
+    world.draft = 'Please look at'
+    await $.session.start(START)
+    const ui = await $.ui.mount(window(false))
+    await world.clock.advance(7000)
+    expect(world.questions).toEqual([])
+    expect((await ui.find({ type: 'Text', text: /To click/ }))?.text).toBe(HINT)
+
+    world.draft = ''
+    await world.clock.advance(700)
+    expect(world.questions).toHaveLength(1)
+  })
+
+  test("doesn't ask whoever has chosen it", async ($, on) => {
+    const world = computer(on)
+    world.settings = { tui: 'default' }
+    await $.session.start(START)
+    const ui = await $.ui.mount(window(false))
+    await world.clock.advance(700)
+    expect(world.questions).toEqual([])
+    expect((await ui.find({ type: 'Text', text: /To click/ }))?.text).toBe(HINT)
+  })
+
+  test('leaves a screen reader alone', async ($, on) => {
+    const world = computer(on)
+    world.isScreenReader = true
+    await $.session.start(START)
+    const ui = await $.ui.mount(window(false))
+    await world.clock.advance(700)
+    expect(world.questions).toEqual([])
+    expect(await ui.find({ type: 'Text', text: /To click/ })).toBeUndefined()
+  })
+
+  for (const isFullscreen of [true, undefined]) {
+    test(`is not this one: ${isFullscreen ? 'it is in full screen' : 'nobody knows yet'}`, async ($, on) => {
+      const world = computer(on)
+      await $.session.start(START)
+      const ui = await $.ui.mount(window(isFullscreen))
+      await world.clock.advance(7000)
+      expect(world.questions).toEqual([])
+      expect(await ui.find({ type: 'Text', text: /To click/ })).toBeUndefined()
+    })
+  }
 })

@@ -17,6 +17,6 @@ export type Player = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'smallbox-cli-player': { player: Player; speed: Speed; selected: string }
+    'smallbox-cli-player': { player: Player; speed: Speed; selected: string; isUnclickable: boolean }
   }
 }

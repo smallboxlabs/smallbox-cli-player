@@ -22,6 +22,8 @@ It is a plugin for Claude Code with one module of hooks, `hooks/register.tsx`.
 
 To Claude Code, a second click within half a second is a double-click: it presses nothing, and selects the word on the button. So the player leaves its own words out of what it offers to read.
 
+Claude Code gets the clicks only in full screen, and not everybody has that from the start. So in any other window the player asks, once and never again, whether it may turn it on (`offerFullScreen`). It waits until nobody is typing. After a no, its row says how.
+
 `install.mjs` is what `npx smallbox-cli-player` runs, and all that the package at npm has. Claude Code gets the player from this repository. So a new version needs a higher number in `.claude-plugin/plugin.json`, or nobody gets it, and npm needs a new package only when the installer or the README changes.
 
 What the buttons show is kept in `$.state` (`types/index.d.ts`). It stays when the plugin is loaded again. The voice does not, so the player is paused then.

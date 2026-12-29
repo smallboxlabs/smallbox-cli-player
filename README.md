@@ -33,6 +33,7 @@ When it doesn't work:
 - **PowerShell says that running scripts is disabled.** Type `npx.cmd` instead of `npx`.
 - **There is no npx.** It comes with [Node](https://nodejs.org). Without Node, type this in Claude Code: `/plugin install smallbox-cli-player --marketplace smallboxlabs/smallbox-cli-player`
 - **The buttons don't show up.** Your Claude Code may be too old for them. `claude update` gets the new one.
+- **A click does nothing.** Claude Code isn't in full screen. Type `/tui fullscreen`, once. It remembers that.
 
 ## Use
 
@@ -45,7 +46,7 @@ When it doesn't work:
 
 You can go on working while it reads. When Claude has written a new reply, the voice isn't interrupted. A button offers you the new one.
 
-**To click the buttons, Claude Code has to be in full screen.** Type `/tui fullscreen` for that. Without it, press Ctrl+X and then Tab, choose a button with the arrow keys, and press Enter. Play selection is only there in full screen.
+**To click the buttons, Claude Code has to be in full screen.** If yours isn't, the player asks you once whether it may turn it on. After a yes it stays on, and `/tui default` takes you back. After a no you still have the keyboard: press Ctrl+X and then Tab, choose a button with the arrow keys, and press Enter. Play selection is only there in full screen.
 
 Wait a moment between two clicks on the same button. To Claude Code, two quick ones are a double-click, and it only counts the first.
 
